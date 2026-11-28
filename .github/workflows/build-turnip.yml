@@ -41,12 +41,18 @@ jobs:
           cat <<EOF > cross.ini
           [binaries]
           ar = '${NDK_BIN}/llvm-ar'
-          c = ['${NDK_BIN}/aarch64-linux-android34-clang']
-          cpp = ['${NDK_BIN}/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          c = ['${NDK_BIN}/aarch64-linux-android34-clang', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables']
+          cpp = ['${NDK_BIN}/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-rtti', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
           c_ld = '${NDK_BIN}/ld.lld'
           cpp_ld = '${NDK_BIN}/ld.lld'
           strip = '${NDK_BIN}/llvm-strip'
           pkg-config = ['env', 'PKG_CONFIG_LIBDIR=${NDK_BIN}/pkg-config', '/usr/bin/pkg-config']
+
+          [built-in options]
+          c_args = ['-march=armv8.2-a+dotprod', '-flto=thin', '-ffunction-sections', '-fdata-sections']
+          cpp_args = ['-march=armv8.2-a+dotprod', '-flto=thin', '-ffunction-sections', '-fdata-sections']
+          c_link_args = ['-flto=thin', '-Wl,-O2', '-Wl,--gc-sections', '-Wl,-z,max-page-size=16384']
+          cpp_link_args = ['-flto=thin', '-Wl,-O2', '-Wl,--gc-sections', '-Wl,-z,max-page-size=16384', '-static-libstdc++']
 
           [host_machine]
           system = 'android'
