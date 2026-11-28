@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "name": "Mesa Turnip v27.0 Emu (Adreno 618 - Redmi Note 10 Pro)",
-  "description": "Emulator-optimized Mesa Turnip 27.0-devel (KGSL, LTO, static libstdc++, 16KB-aligned, API 28+) for AdrenoTools",
-  "author": "Mesa / GitHub Actions",
+  "name": "Mesa Turnip v27.0 A16 (Adreno 618 - Redmi Note 10 Pro)",
+  "description": "Mesa Turnip 27.0-devel (KGSL, IMapper5 SP-HAL, Android 16 SDK 36, static libstdc++) for AdrenoTools",
+  "author": "jovan-rgb / DroidDeck patches",
   "packageVersion": "1",
   "vendor": "Mesa",
   "driverVersion": "27.0",
-  "minApi": 28,
-  "libraryName": "vulkan.adreno.so"
+  "minApi": 29,
+  "libraryName": "libvulkan_freedreno.so"
 }

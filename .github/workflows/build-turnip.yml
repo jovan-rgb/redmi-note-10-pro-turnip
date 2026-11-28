@@ -8,7 +8,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout repository
@@ -16,35 +16,34 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y bison flex glslang-tools python3-mako zip unzip curl patchelf
-          pip3 install --user meson ninja
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bison flex glslang-tools pkg-config python3-pip zip unzip curl patchelf
+          sudo python3 -m pip install --break-system-packages --quiet 'meson>=1.5' ninja mako pyyaml packaging
 
       - name: Download Android NDK r27c
         run: |
-          curl -L -o android-ndk.zip https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          curl -sL -o android-ndk.zip https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
           unzip -q android-ndk.zip
           rm android-ndk.zip
 
-      - name: Clone Mesa 27 (main)
+      - name: Clone Mesa 27 (main) and DroidDeck patches
         run: |
           git clone --depth=1 --branch main https://gitlab.freedesktop.org/mesa/mesa.git mesa
+          git clone --depth=1 --branch main https://github.com/Droid-Deck/Drivers.git dd-drivers
+          python3 dd-drivers/scripts/apply_patches.py android mesa
 
-      - name: Create Meson cross file
+      - name: Create Meson cross and native files
         run: |
-          NDK_PATH="${{ github.workspace }}/android-ndk-r27c"
-          cat <<EOF > android-aarch64.txt
+          NDK_BIN="${{ github.workspace }}/android-ndk-r27c/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          cat <<EOF > cross.ini
           [binaries]
-          ar = '${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar'
-          c = ['${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables']
-          cpp = ['${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang++', '-fno-exceptions', '-fno-rtti', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '-Wno-deprecated-declarations', '-Wno-c++11-narrowing', '-static-libstdc++']
-          c_ld = 'lld'
-          cpp_ld = 'lld'
-          strip = '${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip'
-
-          [built-in options]
-          c_link_args = ['-Wl,-z,max-page-size=16384']
-          cpp_link_args = ['-static-libstdc++', '-Wl,-z,max-page-size=16384']
+          ar = '${NDK_BIN}/llvm-ar'
+          c = ['${NDK_BIN}/aarch64-linux-android34-clang']
+          cpp = ['${NDK_BIN}/aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          c_ld = '${NDK_BIN}/ld.lld'
+          cpp_ld = '${NDK_BIN}/ld.lld'
+          strip = '${NDK_BIN}/llvm-strip'
+          pkg-config = ['env', 'PKG_CONFIG_LIBDIR=${NDK_BIN}/pkg-config', '/usr/bin/pkg-config']
 
           [host_machine]
           system = 'android'
@@ -53,36 +52,48 @@ jobs:
           endian = 'little'
           EOF
 
+          cat <<EOF > native.ini
+          [binaries]
+          c = '${NDK_BIN}/clang'
+          cpp = '${NDK_BIN}/clang++'
+          ar = '${NDK_BIN}/llvm-ar'
+          strip = '${NDK_BIN}/llvm-strip'
+          c_ld = '${NDK_BIN}/ld.lld'
+          cpp_ld = '${NDK_BIN}/ld.lld'
+          EOF
+
       - name: Configure and build Turnip
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          cd mesa
-          meson setup build-android-aarch64 \
-            --cross-file ../android-aarch64.txt \
+          FLAGS="-D__ANDROID__ -Wno-error -Wno-deprecated-declarations -Wno-incompatible-pointer-types-discards-qualifiers -Wno-incompatible-pointer-types"
+          CFLAGS="$FLAGS" CXXFLAGS="$FLAGS" meson setup build-android-aarch64 mesa \
+            --cross-file cross.ini \
+            --native-file native.ini \
+            --prefix "${{ github.workspace }}/install" \
             -Dbuildtype=release \
+            -Dstrip=true \
             -Dplatforms=android \
-            -Dplatform-sdk-version=28 \
+            -Dplatform-sdk-version=36 \
             -Dandroid-stub=true \
+            -Dandroid-libbacktrace=disabled \
             -Dgallium-drivers= \
             -Dvulkan-drivers=freedreno \
+            -Dvulkan-beta=true \
             -Dfreedreno-kmds=kgsl \
             -Degl=disabled \
             -Dglx=disabled \
-            -Dstrip=true
-          ninja -C build-android-aarch64 src/freedreno/vulkan/libvulkan_freedreno.so
+            -Dvideo-codecs=
+          ninja -C build-android-aarch64 install
 
       - name: Package driver zip
         run: |
           mkdir -p dist
-          cp mesa/build-android-aarch64/src/freedreno/vulkan/libvulkan_freedreno.so dist/vulkan.adreno.so
-          patchelf --set-soname vulkan.adreno.so dist/vulkan.adreno.so
-          patchelf --remove-rpath dist/vulkan.adreno.so
+          cp install/lib/libvulkan_freedreno.so dist/libvulkan_freedreno.so
           cp meta.json dist/meta.json
           cd dist
-          zip -q ../turnip-v27-emu-adreno618-rn10pro.zip meta.json vulkan.adreno.so
+          zip -q ../turnip-v27-a16-adreno618-rn10pro.zip meta.json libvulkan_freedreno.so
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: turnip-v27-emu-adreno618-rn10pro
+          name: turnip-v27-a16-adreno618-rn10pro
           path: dist/
