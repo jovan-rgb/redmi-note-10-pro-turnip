@@ -61,7 +61,7 @@ jobs:
             --cross-file ../android-aarch64.txt \
             -Dbuildtype=release \
             -Db_lto=true \
-            -Dplatforms=android \ \
+            -Dplatforms=android \
             -Dplatform-sdk-version=28 \
             -Dandroid-stub=true \
             -Dgallium-drivers= \
