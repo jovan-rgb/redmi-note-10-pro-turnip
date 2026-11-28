@@ -12,7 +12,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -81,7 +81,7 @@ jobs:
           zip -q ../turnip-v26-adreno618-rn10pro.zip meta.json vulkan.adreno.so
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: turnip-v26-adreno618-rn10pro
           path: turnip-v26-adreno618-rn10pro.zip
