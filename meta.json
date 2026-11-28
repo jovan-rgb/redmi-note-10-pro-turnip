@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Mesa Turnip v26.3 (Adreno 618 - Redmi Note 10 Pro)",
+  "description": "Custom build of Mesa Turnip 26.3 (KGSL, static libstdc++, API 28+) for Android ARM64",
+  "author": "Mesa / local build",
+  "packageVersion": "1",
+  "vendor": "Mesa",
+  "driverVersion": "26.3",
+  "minApi": 28,
+  "libraryName": "vulkan.adreno.so"
+}
