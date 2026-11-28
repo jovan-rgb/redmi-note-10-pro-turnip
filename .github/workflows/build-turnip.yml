@@ -1,4 +1,4 @@
-name: Build Mesa Turnip v26 (Adreno 618)
+name: Build Mesa Turnip v27 (Adreno 618)
 
 on:
   workflow_dispatch:
@@ -26,9 +26,9 @@ jobs:
           unzip -q android-ndk.zip
           rm android-ndk.zip
 
-      - name: Clone Mesa 26.3
+      - name: Clone Mesa 27 (main)
         run: |
-          git clone --depth=1 --branch 26.3 https://gitlab.freedesktop.org/mesa/mesa.git mesa
+          git clone --depth=1 --branch main https://gitlab.freedesktop.org/mesa/mesa.git mesa
 
       - name: Create Meson cross file
         run: |
@@ -78,10 +78,10 @@ jobs:
           patchelf --remove-rpath dist/vulkan.adreno.so
           cp meta.json dist/meta.json
           cd dist
-          zip -q ../turnip-v26-adreno618-rn10pro.zip meta.json vulkan.adreno.so
+          zip -q ../turnip-v27-adreno618-rn10pro.zip meta.json vulkan.adreno.so
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: turnip-v26-adreno618-rn10pro
+          name: turnip-v27-adreno618-rn10pro
           path: dist/
