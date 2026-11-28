@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "name": "Mesa Turnip v27.0 (Adreno 618 - Redmi Note 10 Pro)",
-  "description": "Custom build of Mesa Turnip 27.0-devel (KGSL, static libstdc++, API 28+) for Android ARM64",
+  "name": "Mesa Turnip v27.0 Emu (Adreno 618 - Redmi Note 10 Pro)",
+  "description": "Emulator-optimized Mesa Turnip 27.0-devel (KGSL, LTO, static libstdc++, 16KB-aligned, API 28+) for AdrenoTools",
   "author": "Mesa / GitHub Actions",
   "packageVersion": "1",
   "vendor": "Mesa",
