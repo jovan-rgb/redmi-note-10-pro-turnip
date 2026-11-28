@@ -30,7 +30,10 @@ jobs:
         run: |
           git clone --depth=1 --branch main https://gitlab.freedesktop.org/mesa/mesa.git mesa
           git clone --depth=1 --branch main https://github.com/Droid-Deck/Drivers.git dd-drivers
-          python3 dd-drivers/scripts/apply_patches.py android mesa
+          cd mesa
+          python3 ../dd-drivers/patches/scripts/add_aimapper_gralloc.py
+          python3 ../dd-drivers/patches/scripts/autotune_bandwidth.py
+          python3 ../dd-drivers/patches/scripts/android_ndk_compat.py
 
       - name: Create Meson cross and native files
         run: |
