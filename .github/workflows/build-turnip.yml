@@ -1,0 +1,85 @@
+name: Build Mesa Turnip v26 (Adreno 618)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-turnip.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison flex glslang-tools python3-mako zip unzip curl
+          pip3 install --user meson ninja
+
+      - name: Download Android NDK r27c
+        run: |
+          curl -L -o android-ndk.zip https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q android-ndk.zip
+          rm android-ndk.zip
+
+      - name: Clone Mesa 26.3
+        run: |
+          git clone --depth=1 --branch 26.3 https://gitlab.freedesktop.org/mesa/mesa.git mesa
+
+      - name: Create Meson cross file
+        run: |
+          NDK_PATH="${{ github.workspace }}/android-ndk-r27c"
+          cat <<EOF > android-aarch64.txt
+          [binaries]
+          ar = '${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar'
+          c = '${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang'
+          cpp = ['${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang++', '-fno-exceptions', '-fno-rtti', '-Wno-deprecated-declarations', '-Wno-c++11-narrowing', '-static-libstdc++']
+          c_ld = 'lld'
+          cpp_ld = 'lld'
+          strip = '${NDK_PATH}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip'
+
+          [built-in options]
+          cpp_link_args = ['-static-libstdc++']
+
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'armv8'
+          endian = 'little'
+          EOF
+
+      - name: Configure and build Turnip
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          cd mesa
+          meson setup build-android-aarch64 \
+            --cross-file ../android-aarch64.txt \
+            -Dbuildtype=release \
+            -Dplatforms=android \
+            -Dplatform-sdk-version=28 \
+            -Dandroid-stub=true \
+            -Dgallium-drivers= \
+            -Dvulkan-drivers=freedreno \
+            -Dfreedreno-kmds=kgsl \
+            -Degl=disabled \
+            -Dglx=disabled \
+            -Dstrip=true
+          ninja -C build-android-aarch64 src/freedreno/vulkan/libvulkan_freedreno.so
+
+      - name: Package driver zip
+        run: |
+          mkdir -p dist
+          cp mesa/build-android-aarch64/src/freedreno/vulkan/libvulkan_freedreno.so dist/vulkan.adreno.so
+          cp meta.json dist/meta.json
+          cd dist
+          zip -q ../turnip-v26-adreno618-rn10pro.zip meta.json vulkan.adreno.so
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: turnip-v26-adreno618-rn10pro
+          path: turnip-v26-adreno618-rn10pro.zip
